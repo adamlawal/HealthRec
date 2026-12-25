@@ -59,8 +59,8 @@ export function TrendChart({
         <BarChart data={data} margin={{ top: 10, right: 8, left: -4, bottom: 0 }}>
           <defs>
             <linearGradient id={uniqueId} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor={color} stopOpacity={0.95} />
-              <stop offset="100%" stopColor={color} stopOpacity={0.35} />
+              <stop offset="0%" style={{ stopColor: color, stopOpacity: 0.95 }} />
+              <stop offset="100%" style={{ stopColor: color, stopOpacity: 0.35 }} />
             </linearGradient>
           </defs>
           {showGrid && <CartesianGrid vertical={false} stroke="hsl(var(--border))" strokeDasharray="4 4" />}
@@ -107,8 +107,8 @@ export function TrendChart({
       <AreaChart data={data} margin={{ top: 10, right: 8, left: -4, bottom: 0 }}>
         <defs>
           <linearGradient id={uniqueId} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={color} stopOpacity={0.35} />
-            <stop offset="100%" stopColor={color} stopOpacity={0.02} />
+            <stop offset="0%" style={{ stopColor: color, stopOpacity: 0.35 }} />
+            <stop offset="100%" style={{ stopColor: color, stopOpacity: 0.02 }} />
           </linearGradient>
         </defs>
         {showGrid && <CartesianGrid vertical={false} stroke="hsl(var(--border))" strokeDasharray="4 4" />}
