@@ -30,7 +30,7 @@ Create a file named `.env` or `data.env` in the `backend` directory:
 SECRET_KEY=your-secret-key-here-make-it-long-and-random
 DEBUG=True
 OPENAI_API_KEY=your-openai-api-key
-GOOGLE_CLIENT_SECRET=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
+GOOGLE_CLIENT_SECRET=your-google-client-secret
 GOOGLE_REDIRECT_URI=http://localhost:3000/dashboard
 DATABASE_URL=sqlite:///db.sqlite3
 ```
