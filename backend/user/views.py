@@ -134,24 +134,6 @@ def basic_signup(request):
 
         user = User.objects.create_user(username=username, email=username, password=password)
 
-        # Seed initial health data so the dashboard isn't empty
-        today = now().date()
-        for i in range(7):
-            date = today - timedelta(days=i)
-            DailyHealthData.objects.update_or_create(
-                user=user,
-                date=date,
-                defaults={
-                    'steps': 3000 + (i * 500),
-                    'heart_rate': 65 + (i % 3),
-                    'sleep': 6 + (i % 2),
-                    'weight': 58 - (i * 0.2),
-                    'activity': {'walking': 40 + i * 2, 'running': 15 + (i % 3) * 5},
-                    'activity_minutes': (40 + i * 2) + (15 + (i % 3) * 5),
-                    'calories': 250 + i * 20,
-                },
-            )
-
         token, _ = Token.objects.get_or_create(user=user)
         return Response({
             "message": "Signup successful",
