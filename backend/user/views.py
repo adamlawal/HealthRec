@@ -15,11 +15,13 @@ from google_auth_oauthlib.flow import Flow
 from google.oauth2 import id_token
 from google.auth.transport import requests as google_requests
 from rest_framework.authtoken.models import Token
-from rest_framework.decorators import api_view, permission_classes
+from rest_framework.decorators import api_view, permission_classes, throttle_classes
 from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.response import Response
+from rest_framework.throttling import AnonRateThrottle, UserRateThrottle
 import requests
-from django.utils.crypto import get_random_string
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError
 
 from .models import DailyHealthData, UserCredentials, UserSettings, AccountDeletion
 from .serializers import DailydataSerializer
@@ -28,6 +30,46 @@ from .utils import fetch_and_save_health_data
 logger = logging.getLogger(__name__)
 
 openai.api_key = settings.OPENAI_API_KEY
+
+
+GOOGLE_SCOPES = [
+    'openid',
+    'https://www.googleapis.com/auth/userinfo.email',
+    'https://www.googleapis.com/auth/userinfo.profile',
+    'https://www.googleapis.com/auth/fitness.activity.read',
+    'https://www.googleapis.com/auth/fitness.heart_rate.read',
+    'https://www.googleapis.com/auth/fitness.sleep.read',
+    'https://www.googleapis.com/auth/fitness.body.read',
+]
+
+
+class AuthThrottle(AnonRateThrottle):
+    scope = 'auth'
+
+
+class SupportThrottle(AnonRateThrottle):
+    scope = 'support'
+
+
+class ReportThrottle(UserRateThrottle):
+    """Reports go to an address the user types in, so keep this from relaying spam."""
+    scope = 'report'
+
+
+def _google_flow():
+    """Build the OAuth flow from settings, so no client secret file is needed."""
+    return Flow.from_client_config(
+        {
+            'web': {
+                'client_id': settings.GOOGLE_CLIENT_ID,
+                'client_secret': settings.GOOGLE_CLIENT_SECRET,
+                'auth_uri': 'https://accounts.google.com/o/oauth2/auth',
+                'token_uri': 'https://oauth2.googleapis.com/token',
+            }
+        },
+        scopes=GOOGLE_SCOPES,
+        redirect_uri=settings.GOOGLE_REDIRECT_URI,
+    )
 
 
 def index(request):
@@ -73,6 +115,7 @@ def csrf_cookie(request):
 
 @api_view(["POST"])
 @permission_classes([AllowAny])
+@throttle_classes([AuthThrottle])
 def basic_signup(request):
     try:
         username = request.data.get('username')
@@ -83,6 +126,11 @@ def basic_signup(request):
 
         if User.objects.filter(username=username).exists():
             return Response({"error": "Username already exists"}, status=400)
+
+        try:
+            validate_password(password, user=User(username=username, email=username))
+        except ValidationError as e:
+            return Response({"error": " ".join(e.messages)}, status=400)
 
         user = User.objects.create_user(username=username, email=username, password=password)
 
@@ -117,11 +165,12 @@ def basic_signup(request):
 
     except Exception as e:
         logger.error(f"Error in basic_signup: {e}")
-        return Response({"error": str(e)}, status=500)
+        return Response({'error': 'Something went wrong. Please try again.'}, status=500)
 
 
 @api_view(["POST"])
 @permission_classes([AllowAny])
+@throttle_classes([AuthThrottle])
 def login_view(request):
     try:
         username = request.data.get('username')
@@ -169,18 +218,7 @@ def verify_token(request):
 @permission_classes([AllowAny])
 def google_login(request):
     try:
-        credentials_path = os.path.join(settings.BASE_DIR, 'user', 'credentials.json')
-        flow = Flow.from_client_secrets_file(
-            credentials_path,
-            scopes=[
-                'openid', 'email', 'profile',
-                'https://www.googleapis.com/auth/fitness.activity.read',
-                'https://www.googleapis.com/auth/fitness.heart_rate.read',
-                'https://www.googleapis.com/auth/fitness.sleep.read',
-                'https://www.googleapis.com/auth/fitness.body.read',
-            ],
-            redirect_uri=settings.GOOGLE_REDIRECT_URI,
-        )
+        flow = _google_flow()
         auth_url, _ = flow.authorization_url(access_type='offline', include_granted_scopes='true')
         return Response({"authUrl": auth_url})
     except Exception as e:
@@ -190,6 +228,7 @@ def google_login(request):
 
 @api_view(['POST'])
 @permission_classes([AllowAny])
+@throttle_classes([AuthThrottle])
 def google_callback(request):
     try:
         code = request.data.get('code')
@@ -207,8 +246,8 @@ def google_callback(request):
             },
         )
         if not token_response.ok:
-            logger.error(f"Token exchange failed: {token_response.status_code} - {token_response.text}")
-            return Response({'error': 'Failed to exchange code for token', 'details': token_response.text}, status=400)
+            logger.error("Google token exchange failed with status %s", token_response.status_code)
+            return Response({'error': 'Failed to exchange code for token'}, status=400)
 
         access_token = token_response.json().get('access_token')
 
@@ -221,8 +260,8 @@ def google_callback(request):
 
         userinfo = userinfo_response.json()
         email = userinfo.get('email')
-        if not email:
-            return Response({'error': 'No email provided by Google'}, status=400)
+        if not email or not userinfo.get('email_verified'):
+            return Response({'error': 'Google did not provide a verified email'}, status=400)
 
         user, created = User.objects.get_or_create(
             username=email,
@@ -230,9 +269,12 @@ def google_callback(request):
                 'email': email,
                 'first_name': userinfo.get('given_name', ''),
                 'last_name': userinfo.get('family_name', ''),
-                'password': get_random_string(32),
             },
         )
+
+        if created:
+            user.set_unusable_password()
+            user.save(update_fields=['password'])
 
         token, _ = Token.objects.get_or_create(user=user)
         return Response({
@@ -246,7 +288,7 @@ def google_callback(request):
 
     except Exception as e:
         logger.error(f"Error in google_callback: {e}", exc_info=True)
-        return Response({'error': str(e)}, status=500)
+        return Response({'error': 'Something went wrong. Please try again.'}, status=500)
 
 
 @api_view(["POST"])
@@ -257,18 +299,7 @@ def signup_view(request):
     if not code:
         return Response({"error": "Missing auth code"}, status=400)
     try:
-        credentials_path = os.path.join(settings.BASE_DIR, 'user', 'credentials.json')
-        flow = Flow.from_client_secrets_file(
-            credentials_path,
-            scopes=[
-                'openid', 'email', 'profile',
-                'https://www.googleapis.com/auth/fitness.activity.read',
-                'https://www.googleapis.com/auth/fitness.heart_rate.read',
-                'https://www.googleapis.com/auth/fitness.sleep.read',
-                'https://www.googleapis.com/auth/fitness.body.read',
-            ],
-            redirect_uri=settings.GOOGLE_REDIRECT_URI,
-        )
+        flow = _google_flow()
         flow.fetch_token(code=code)
         credentials = flow.credentials
         idinfo = id_token.verify_oauth2_token(credentials.id_token, google_requests.Request())
@@ -289,8 +320,9 @@ def signup_view(request):
             "token": token.key,
             "user": {"username": user.username, "name": user.first_name, "email": user.email},
         })
-    except Exception as e:
-        return Response({"error": str(e)}, status=400)
+    except Exception:
+        logger.exception("Error in signup_view")
+        return Response({"error": "Google sign-in failed"}, status=400)
 
 
 @api_view(["GET"])
@@ -314,17 +346,7 @@ def google_status(request):
 @permission_classes([IsAuthenticated])
 def connect_google_fit(request):
     try:
-        credentials_path = os.path.join(settings.BASE_DIR, 'user', 'credentials.json')
-        flow = Flow.from_client_secrets_file(
-            credentials_path,
-            scopes=[
-                'https://www.googleapis.com/auth/fitness.activity.read',
-                'https://www.googleapis.com/auth/fitness.heart_rate.read',
-                'https://www.googleapis.com/auth/fitness.sleep.read',
-                'https://www.googleapis.com/auth/fitness.body.read',
-            ],
-            redirect_uri=settings.GOOGLE_REDIRECT_URI,
-        )
+        flow = _google_flow()
         auth_url, _ = flow.authorization_url(access_type='offline', include_granted_scopes='true')
         return Response({"authUrl": auth_url})
     except Exception as e:
@@ -624,7 +646,7 @@ def add_metric_view(request):
         return Response({"message": "Metric added successfully"})
     except Exception as e:
         logger.error(f"Error in add_metric_view: {e}")
-        return Response({"error": str(e)}, status=500)
+        return Response({'error': 'Something went wrong. Please try again.'}, status=500)
 
 
 @api_view(["GET"])
@@ -844,11 +866,12 @@ def get_weekly_summary(request):
 
     except Exception as e:
         logger.error(f"Error in get_weekly_summary: {e}")
-        return Response({"error": "Failed to generate weekly summary", "details": str(e)}, status=500)
+        return Response({"error": "Failed to generate weekly summary"}, status=500)
 
 
 @api_view(["POST"])
 @permission_classes([IsAuthenticated])
+@throttle_classes([ReportThrottle])
 def get_doctor_report(request):
     try:
         email = request.data.get('email')
@@ -875,7 +898,7 @@ def get_doctor_report(request):
 
     except Exception as e:
         logger.error(f"Error in get_doctor_report: {e}")
-        return Response({"error": f"Failed to send report: {str(e)}"}, status=500)
+        return Response({"error": "Failed to send report"}, status=500)
 
 
 @api_view(["GET"])
@@ -899,6 +922,7 @@ def check_openai_status(request):
 
 @api_view(["POST"])
 @permission_classes([AllowAny])
+@throttle_classes([SupportThrottle])
 def support_contact(request):
     try:
         name = request.data.get('name')
