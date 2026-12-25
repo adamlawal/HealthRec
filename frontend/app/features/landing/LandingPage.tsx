@@ -12,7 +12,6 @@ import {
   Sun,
   Menu,
   X,
-  Star,
   Zap,
   Play,
 } from "lucide-react"
@@ -65,28 +64,10 @@ const STEPS = [
   },
 ]
 
-const TESTIMONIALS = [
-  {
-    quote: "The daily AI summary is the first thing I read every morning. It's like having a coach.",
-    author: "Yomi D.",
-    role: "Endurance runner",
-  },
-  {
-    quote: "I finally understand how my sleep affects my heart rate. The correlations are eye-opening.",
-    author: "Olivia A.",
-    role: "Software engineer",
-  },
-  {
-    quote: "Clean, fast, and it actually made me care about my metrics. That's a first.",
-    author: "Liam T.",
-    role: "Founder",
-  },
-]
-
 const STATS = [
-  { value: "12M+", label: "Data points analyzed" },
-  { value: "94%", label: "Retention after week 1" },
-  { value: "4.8", label: "Average rating" },
+  { value: "6", label: "Metrics tracked" },
+  { value: "1", label: "Place to see them" },
+  { value: "CSV", label: "Export any time" },
 ]
 
 export default function LandingPage() {
@@ -136,7 +117,6 @@ export default function LandingPage() {
           <nav className="hidden md:flex items-center gap-8 text-sm font-medium text-muted-foreground">
             <a href="#features" className="hover:text-foreground transition-colors">Features</a>
             <a href="#how" className="hover:text-foreground transition-colors">How it works</a>
-            <a href="#testimonials" className="hover:text-foreground transition-colors">Reviews</a>
             <a href="#contact" className="hover:text-foreground transition-colors">Contact</a>
           </nav>
 
@@ -174,7 +154,6 @@ export default function LandingPage() {
             {[
               ["Features", "#features"],
               ["How it works", "#how"],
-              ["Reviews", "#testimonials"],
               ["Contact", "#contact"],
             ].map(([label, href]) => (
               <a
@@ -322,45 +301,6 @@ export default function LandingPage() {
                 <h3 className="mt-4 font-display font-semibold text-lg">{step.title}</h3>
                 <p className="mt-2 text-sm text-muted-foreground text-pretty">{step.description}</p>
               </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Testimonials */}
-      <section id="testimonials" className="relative py-20 sm:py-24">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="max-w-2xl">
-            <p className="text-xs font-semibold uppercase tracking-wider text-primary">Loved by users</p>
-            <h2 className="mt-2 text-3xl sm:text-4xl font-display font-bold tracking-tight">
-              Real people. Real changes.
-            </h2>
-          </div>
-
-          <div className="mt-12 grid md:grid-cols-3 gap-6">
-            {TESTIMONIALS.map((t) => (
-              <figure
-                key={t.author}
-                className="rounded-2xl bg-card border border-border p-6"
-              >
-                <div className="flex items-center gap-0.5 text-metric-calories">
-                  {[...Array(5)].map((_, i) => (
-                    <Star key={i} className="w-4 h-4" fill="currentColor" />
-                  ))}
-                </div>
-                <blockquote className="mt-4 text-foreground text-pretty">
-                  &ldquo;{t.quote}&rdquo;
-                </blockquote>
-                <figcaption className="mt-6 flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-full bg-primary/10 text-primary font-semibold flex items-center justify-center text-sm">
-                    {t.author[0]}
-                  </div>
-                  <div>
-                    <div className="font-semibold text-sm">{t.author}</div>
-                    <div className="text-xs text-muted-foreground">{t.role}</div>
-                  </div>
-                </figcaption>
-              </figure>
             ))}
           </div>
         </div>
