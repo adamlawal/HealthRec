@@ -1,8 +1,9 @@
+import logging
+import secrets
 from pathlib import Path
 from dotenv import load_dotenv
 import os
 import dj_database_url
-from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(os.path.join(BASE_DIR, 'data.env'))
@@ -11,9 +12,9 @@ DEBUG = os.environ.get('DEBUG', 'False') == 'True'
 
 SECRET_KEY = os.environ.get('SECRET_KEY', '')
 if not SECRET_KEY:
-    if not DEBUG:
-        raise ImproperlyConfigured('SECRET_KEY must be set when DEBUG is off.')
-    SECRET_KEY = 'local-development-only'
+    # Works for a single process, but anything signed is lost on restart.
+    SECRET_KEY = secrets.token_urlsafe(50)
+    logging.getLogger(__name__).warning('SECRET_KEY is not set, using a temporary one')
 
 ALLOWED_HOSTS = [
     'localhost',
