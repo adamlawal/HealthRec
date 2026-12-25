@@ -1,65 +1,42 @@
-from google_auth_oauthlib.flow import InstalledAppFlow
 from google.oauth2.credentials import Credentials
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timedelta, timezone as dt_timezone
 from .models import UserCredentials,DailyHealthData
-import json, os
+
 from google.auth.transport.requests import Request
 from googleapiclient.discovery import build
 from django.conf import settings
-
-
-def download_cred(user):
-    SCOPES = [
-        'https://www.googleapis.com/auth/fitness.activity.read',
-        'https://www.googleapis.com/auth/fitness.heart_rate.read',
-        'https://www.googleapis.com/auth/fitness.sleep.read',
-        'https://www.googleapis.com/auth/fitness.body.read',
-    ]
-    CREDENTIALS_PATH = os.environ.get('GOOGLE_APPLICATION_CREDENTIALS')
-    client_config = json.loads(CREDENTIALS_PATH)
-    flow = InstalledAppFlow.from_client_config(client_config, SCOPES)
-    credentials = flow.run_local_server(port=8080, access_type='offline', prompt = 'consent')
-
-    user_credentials, _ = UserCredentials.objects.update_or_create(
-        user=user,
-        defaults={
-            "access_token": credentials.token,
-            "refresh_token": credentials.refresh_token,
-            "expires_at": credentials.expiry,
-            "scopes": json.dumps(credentials.scopes),
-        }
-    )
-    return credentials
+from django.utils import timezone
 
 
 def refresh_access_token(user):
-    CREDENTIALS_PATH = os.environ.get('GOOGLE_APPLICATION_CREDENTIALS')
-    try:
-        # Retrieve user credentials from the database
-        user_cred = UserCredentials.objects.get(user=user)
-        credentials = Credentials.from_authorized_user_info(CREDENTIALS_PATH)
-
-        # Check if the access token is expired and refresh it
-        if credentials.expired and credentials.refresh_token:
-            credentials.refresh(Request())  # Automatically refreshes the token
-
-            # Update the stored credentials in the database
-            user_cred.access_token = credentials.token
-            user_cred.expires_at = credentials.expiry
-            user_cred.credentials_json = credentials.to_json()  # Store updated JSON
-            user_cred.save()
-
-        return credentials  # Return the refreshed credentials
-
-    except UserCredentials.DoesNotExist:
-        print("User credentials not found.")
+    """Return valid Google credentials for a user, refreshing them if expired."""
+    user_cred = UserCredentials.objects.filter(user=user).first()
+    if user_cred is None or not user_cred.access_token:
         return None
 
+    expiry = user_cred.expires_at
+    if expiry is not None and timezone.is_aware(expiry):
+        expiry = timezone.make_naive(expiry, dt_timezone.utc)  # google-auth expects naive UTC
+
+    credentials = Credentials(
+        token=user_cred.access_token,
+        refresh_token=user_cred.refresh_token,
+        token_uri='https://oauth2.googleapis.com/token',
+        client_id=settings.GOOGLE_CLIENT_ID,
+        client_secret=settings.GOOGLE_CLIENT_SECRET,
+        expiry=expiry,
+    )
+    if credentials.expired and credentials.refresh_token:
+        credentials.refresh(Request())
+        user_cred.access_token = credentials.token
+        user_cred.expires_at = timezone.make_aware(credentials.expiry, dt_timezone.utc)
+        user_cred.save(update_fields=['access_token', 'expires_at'])
+    return credentials
 
 
 def get_step_data(service, user, days=7):
     # Use timezone-aware datetime
-    end_time = datetime.now(timezone.utc)
+    end_time = datetime.now(dt_timezone.utc)
     start_time = end_time - timedelta(days=days)
     
     start_time_millis = int(start_time.timestamp() * 1000)
@@ -83,7 +60,7 @@ def get_step_data(service, user, days=7):
             # Convert milliseconds to seconds for fromtimestamp
             bucket_start_time = datetime.fromtimestamp(
                 int(bucket['startTimeMillis'])/1000, 
-                tz=timezone.utc
+                tz=dt_timezone.utc
             )
             date_str = bucket_start_time.strftime('%Y-%m-%d')
             
@@ -117,7 +94,7 @@ def get_step_data(service, user, days=7):
 
 def get_heart_rate_data(service,user, days=7):
     # Define time range
-    end_time = datetime.now(timezone.utc)
+    end_time = datetime.now(dt_timezone.utc)
     start_time = end_time - timedelta(days=days)
     
     start_time_millis = int(start_time.timestamp() * 1000)
@@ -179,7 +156,7 @@ def get_heart_rate_data(service,user, days=7):
 
 
 def get_sleep_data(service,user, days=7):
-    end_time = datetime.now(timezone.utc)
+    end_time = datetime.now(dt_timezone.utc)
     start_time = end_time - timedelta(days=days)
     start_time_millis = int(start_time.timestamp() * 1000)
     end_time_millis = int(end_time.timestamp() * 1000)
@@ -249,7 +226,7 @@ def get_sleep_data(service,user, days=7):
 
 def get_activity_data(service,user, days=7):
     # Define time range
-    end_time = datetime.now(timezone.utc)
+    end_time = datetime.now(dt_timezone.utc)
     start_time = end_time - timedelta(days=days)
     
     start_time_millis = int(start_time.timestamp() * 1000)
@@ -336,7 +313,7 @@ def get_activity_data(service,user, days=7):
 
 def get_weight_data(service,user, days=7):  # Longer timeframe for weight
     # Define time range
-    end_time = datetime.now(timezone.utc)
+    end_time = datetime.now(dt_timezone.utc)
     start_time = end_time - timedelta(days=days)
     
     start_time_millis = int(start_time.timestamp() * 1000)
@@ -386,7 +363,7 @@ def get_weight_data(service,user, days=7):  # Longer timeframe for weight
     return weight_data
 
 def get_calories_data(service, user, days=7):
-    end_time = datetime.now(timezone.utc)
+    end_time = datetime.now(dt_timezone.utc)
     start_time = end_time - timedelta(days=days)
 
     start_time_millis = int(start_time.timestamp() * 1000)
