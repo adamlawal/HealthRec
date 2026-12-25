@@ -8,7 +8,7 @@ export default function WeightMetric() {
       title="Weight"
       subtitle="Body weight over time"
       unit="kg"
-      color="hsl(var(--metric-weight))"
+      color="hsl(var(--weight))"
       Icon={Scale}
       accentClass="bg-metric-weight/10 text-metric-weight"
       chartVariant="line"

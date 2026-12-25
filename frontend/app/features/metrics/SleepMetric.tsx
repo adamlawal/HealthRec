@@ -8,7 +8,7 @@ export default function SleepMetric() {
       title="Sleep"
       subtitle="Hours of sleep per night"
       unit="hrs"
-      color="hsl(var(--metric-sleep))"
+      color="hsl(var(--sleep))"
       Icon={Moon}
       accentClass="bg-metric-sleep/10 text-metric-sleep"
       chartVariant="area"

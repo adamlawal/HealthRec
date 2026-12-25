@@ -8,7 +8,7 @@ export default function ActiveMinutesMetric() {
       title="Active Minutes"
       subtitle="Minutes of moderate-to-vigorous activity"
       unit="min"
-      color="hsl(var(--metric-active))"
+      color="hsl(var(--active))"
       Icon={Timer}
       accentClass="bg-metric-active/10 text-metric-active"
       chartVariant="bar"

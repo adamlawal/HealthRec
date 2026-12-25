@@ -8,7 +8,7 @@ export default function StepsMetric() {
       title="Steps"
       subtitle="Daily steps captured from Google Fit"
       unit="steps"
-      color="hsl(var(--metric-steps))"
+      color="hsl(var(--steps))"
       Icon={Footprints}
       accentClass="bg-metric-steps/10 text-metric-steps"
       chartVariant="bar"

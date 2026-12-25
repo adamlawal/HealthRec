@@ -8,7 +8,7 @@ export default function HeartRateMetric() {
       title="Heart Rate"
       subtitle="Beats per minute over time"
       unit="bpm"
-      color="hsl(var(--metric-heart))"
+      color="hsl(var(--heart))"
       Icon={Heart}
       accentClass="bg-metric-heart/10 text-metric-heart"
       chartVariant="line"

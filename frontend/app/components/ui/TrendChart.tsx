@@ -25,6 +25,9 @@ interface TrendChartProps {
   unit?: string
 }
 
+const compact = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 })
+const formatTick = (value: number) => compact.format(value)
+
 const TooltipCard = ({ active, payload, label, unit }: any) => {
   if (!active || !payload?.length) return null
   return (
@@ -53,7 +56,7 @@ export function TrendChart({
   if (variant === "bar") {
     return (
       <ResponsiveContainer width="100%" height={height}>
-        <BarChart data={data} margin={{ top: 10, right: 8, left: -20, bottom: 0 }}>
+        <BarChart data={data} margin={{ top: 10, right: 8, left: -4, bottom: 0 }}>
           <defs>
             <linearGradient id={uniqueId} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor={color} stopOpacity={0.95} />
@@ -64,7 +67,7 @@ export function TrendChart({
           {showAxes && (
             <>
               <XAxis dataKey="label" tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }} axisLine={false} tickLine={false} />
-              <YAxis tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }} axisLine={false} tickLine={false} width={40} />
+              <YAxis tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }} axisLine={false} tickLine={false} width={40} tickFormatter={formatTick} />
             </>
           )}
           <Tooltip content={<TooltipCard unit={unit} />} cursor={{ fill: "hsl(var(--muted) / 0.4)" }} />
@@ -77,12 +80,12 @@ export function TrendChart({
   if (variant === "line") {
     return (
       <ResponsiveContainer width="100%" height={height}>
-        <LineChart data={data} margin={{ top: 10, right: 8, left: -20, bottom: 0 }}>
+        <LineChart data={data} margin={{ top: 10, right: 8, left: -4, bottom: 0 }}>
           {showGrid && <CartesianGrid vertical={false} stroke="hsl(var(--border))" strokeDasharray="4 4" />}
           {showAxes && (
             <>
               <XAxis dataKey="label" tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }} axisLine={false} tickLine={false} />
-              <YAxis tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }} axisLine={false} tickLine={false} width={40} />
+              <YAxis tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }} axisLine={false} tickLine={false} width={40} tickFormatter={formatTick} />
             </>
           )}
           <Tooltip content={<TooltipCard unit={unit} />} cursor={{ stroke: "hsl(var(--border))", strokeWidth: 1 }} />
@@ -101,7 +104,7 @@ export function TrendChart({
 
   return (
     <ResponsiveContainer width="100%" height={height}>
-      <AreaChart data={data} margin={{ top: 10, right: 8, left: -20, bottom: 0 }}>
+      <AreaChart data={data} margin={{ top: 10, right: 8, left: -4, bottom: 0 }}>
         <defs>
           <linearGradient id={uniqueId} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor={color} stopOpacity={0.35} />
@@ -112,7 +115,7 @@ export function TrendChart({
         {showAxes && (
           <>
             <XAxis dataKey="label" tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }} axisLine={false} tickLine={false} />
-            <YAxis tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }} axisLine={false} tickLine={false} width={40} />
+            <YAxis tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }} axisLine={false} tickLine={false} width={40} tickFormatter={formatTick} />
           </>
         )}
         <Tooltip content={<TooltipCard unit={unit} />} cursor={{ stroke: "hsl(var(--border))", strokeWidth: 1 }} />

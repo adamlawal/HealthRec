@@ -8,7 +8,7 @@ export default function CaloriesMetric() {
       title="Calories"
       subtitle="Daily calories burned"
       unit="kcal"
-      color="hsl(var(--metric-calories))"
+      color="hsl(var(--calories))"
       Icon={Flame}
       accentClass="bg-metric-calories/10 text-metric-calories"
       chartVariant="bar"

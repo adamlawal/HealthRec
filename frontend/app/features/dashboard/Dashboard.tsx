@@ -265,7 +265,7 @@ export default function Dashboard() {
       </div>
 
       {/* Metric cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-3 min-[1700px]:grid-cols-6 gap-4">
         {isLoading ? (
           Array.from({ length: 6 }).map((_, i) => <StatCardSkeleton key={i} />)
         ) : (
@@ -341,7 +341,7 @@ export default function Dashboard() {
                 </Link>
               }
             >
-              <TrendChart data={stepsSeries} color="hsl(var(--metric-steps))" variant="area" height={240} unit="steps" />
+              <TrendChart data={stepsSeries} color="hsl(var(--steps))" variant="area" height={240} unit="steps" />
             </ChartCard>
 
             <ChartCard
@@ -353,7 +353,7 @@ export default function Dashboard() {
                 </Link>
               }
             >
-              <TrendChart data={activitySeries} color="hsl(var(--metric-active))" variant="bar" height={240} unit="min" />
+              <TrendChart data={activitySeries} color="hsl(var(--active))" variant="bar" height={240} unit="min" />
             </ChartCard>
           </>
         )}
@@ -377,7 +377,7 @@ export default function Dashboard() {
                 </Link>
               }
             >
-              <TrendChart data={heartSeries} color="hsl(var(--metric-heart))" variant="line" height={200} unit="bpm" />
+              <TrendChart data={heartSeries} color="hsl(var(--heart))" variant="line" height={200} unit="bpm" />
             </ChartCard>
 
             <ChartCard
@@ -389,7 +389,7 @@ export default function Dashboard() {
                 </Link>
               }
             >
-              <TrendChart data={sleepSeries} color="hsl(var(--metric-sleep))" variant="area" height={200} unit="h" />
+              <TrendChart data={sleepSeries} color="hsl(var(--sleep))" variant="area" height={200} unit="h" />
             </ChartCard>
 
             {/* AI Insights — flat with left accent bar */}
