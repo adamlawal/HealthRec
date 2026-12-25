@@ -1,4 +1,4 @@
-import { Link, NavLink } from "react-router-dom"
+import { Link, NavLink, useLocation } from "react-router-dom"
 import {
   LayoutDashboard,
   Activity,
@@ -125,6 +125,13 @@ ProfileSection.displayName = "ProfileSection"
 const Sidebar = () => {
   const { isSidebarOpen, toggleSidebar, setSidebarState } = useSidebar()
   const { user, signOut } = useUser()
+  const { pathname } = useLocation()
+
+  // On phones the menu covers the page, so close it after navigating.
+  useEffect(() => {
+    if (window.innerWidth < 768) setSidebarState(false)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pathname])
 
   const handleClickOutside = useCallback(
     (event: MouseEvent) => {
@@ -171,7 +178,7 @@ const Sidebar = () => {
       <button
         id="sidebar-toggle-mobile"
         onClick={toggleSidebar}
-        className="fixed top-4 left-4 z-30 md:hidden inline-flex items-center justify-center w-10 h-10 rounded-xl bg-card border border-border shadow-soft text-foreground hover:bg-secondary transition-colors"
+        className="fixed top-3 left-3 z-40 md:hidden inline-flex items-center justify-center w-10 h-10 rounded-xl bg-card border border-border shadow-soft text-foreground hover:bg-secondary transition-colors"
         aria-label="Open menu"
       >
         <Menu className="w-5 h-5" />
